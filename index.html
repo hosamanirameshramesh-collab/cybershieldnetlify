@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CyberShield — check a link before you tap</title>
+<meta name="description" content="Paste a link or a message and CyberShield tells you if it looks like a phishing scam. Runs entirely on your device.">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<style>
+/* CyberShield styles — mobile first, dark, no external fonts. */
+
+:root {
+  --bg: #0b1220;
+  --bg-soft: #0f1828;
+  --card: #131d31;
+  --line: #24334d;
+  --text: #e9eef8;
+  --muted: #93a3bd;
+  --accent: #2dd4bf;
+  --accent-ink: #04222b;
+  --low: #22c55e;
+  --suspicious: #f5b942;
+  --high: #fb8c3c;
+  --critical: #ef4444;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 50% -160px, rgba(45, 212, 191, .16), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 18px 16px 28px;
+}
+
+/* ---------------------------------------------------------------- header --- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 16px;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.logo { width: 40px; height: 40px; flex: none; }
+
+.brand-text { min-width: 0; }
+
+h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -.02em;
+  font-weight: 700;
+}
+
+.tag {
+  margin: 1px 0 0;
+  font-size: .82rem;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ tabs --- */
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+
+.tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  padding: 10px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.tab.is-on { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+
+/* ------------------------------------------------------------------ card --- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+label {
+  display: block;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--muted);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  background: #0c1524;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 14px;
+  font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  outline: none;
+}
+
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 212, 191, .18); }
+
+textarea::placeholder { color: #5b6b86; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+button { font: inherit; cursor: pointer; }
+
+.primary {
+  flex: 1 1 150px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: .01em;
+}
+
+.primary:active { transform: translateY(1px); }
+
+.primary.wide { flex: 1 1 100%; }
+
+.row.secondary .ghost { flex: 1 1 0; }
+
+.ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #0e1728;
+  color: var(--accent);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.chip-btn:hover { border-color: #3a4d6e; }
+
+.ghost {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ghost.small { min-height: 40px; font-size: .86rem; padding: 0 13px; }
+
+.ghost:hover { border-color: #3a4d6e; }
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 2px 4px;
+  font-size: .86rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.examples {
+  margin: 16px 0 0;
+  font-size: .8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- result --- */
+
+.result { animation: rise .22s ease-out; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--low);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.verdict[data-verdict="suspicious"] { border-left-color: var(--suspicious); }
+.verdict[data-verdict="high"] { border-left-color: var(--high); }
+.verdict[data-verdict="critical"] { border-left-color: var(--critical); }
+
+.gauge {
+  --p: 0;
+  --c: var(--low);
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(closest-side, var(--card) 76%, transparent 77%),
+    conic-gradient(var(--c) calc(var(--p) * 1%), #223049 0);
+  transition: background .3s ease;
+}
+
+.gauge span {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.verdict-kicker {
+  margin: 0 0 2px;
+  font-size: .74rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.verdict-text h2 {
+  margin: 0;
+  font-size: 1.16rem;
+  line-height: 1.3;
+}
+
+.advice {
+  margin: 12px 2px;
+  font-size: .95rem;
+  color: #cfdbee;
+}
+
+.findings {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.findings li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: .9rem;
+  color: #d7e2f3;
+}
+
+.chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: .72rem;
+  font-weight: 800;
+  margin-top: 1px;
+  color: #06121f;
+}
+
+.chip.high { background: var(--critical); color: #fff; }
+.chip.medium { background: var(--suspicious); }
+.chip.low { background: #7c8db0; color: #fff; }
+.chip.good { background: var(--low); }
+
+.urls {
+  margin: 4px 2px 10px;
+  font-size: .8rem;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  word-break: break-all;
+}
+
+/* --------------------------------------------------------------- history --- */
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-head h2 {
+  margin: 0 0 10px;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--muted);
+}
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+
+.history li button {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #0e1728;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: .85rem;
+  min-height: 44px;
+}
+
+.history .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--low);
+}
+
+.history .dot.suspicious { background: var(--suspicious); }
+.history .dot.high { background: var(--high); }
+.history .dot.critical { background: var(--critical); }
+
+.history .h-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem;
+}
+
+.history .h-score { color: var(--muted); font-size: .78rem; flex: none; }
+
+/* ------------------------------------------------------------------- how --- */
+
+.how summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: .92rem;
+  min-height: 28px;
+  list-style-position: outside;
+}
+
+.how p { font-size: .88rem; color: #c3d1e6; }
+
+.how code {
+  background: #0c1524;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: .85em;
+}
+
+/* ---------------------------------------------------------------- footer --- */
+
+footer {
+  text-align: center;
+  padding: 8px 0 4px;
+  color: var(--muted);
+}
+
+.stamp {
+  margin: 0;
+  font-size: .72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  opacity: .75;
+}
+
+.fine { margin: 4px 0 0; font-size: .74rem; opacity: .8; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@media (min-width: 620px) {
+  .wrap { padding-top: 34px; }
+  h1 { font-size: 1.5rem; }
+}
+
+</style>
+<!-- Single-file build of CyberShield v1.0.0 (2026-12-06).
+     Double-click this file to use it. No internet, no install needed. -->
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.2 4.2 5.3v6.1c0 4.7 3.2 9 7.8 10.4 4.6-1.4 7.8-5.7 7.8-10.4V5.3L12 2.2Z" fill="#2dd4bf"/>
+        <path d="m8.4 12.1 2.5 2.5 4.8-4.9" fill="none" stroke="#04222b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>CyberShield</h1>
+        <p class="tag">Check a link before you tap</p>
+      </div>
+    </div>
+    <button id="installBtn" class="ghost small" hidden>Install</button>
+  </header>
+
+  <main>
+    <div class="tabs" role="tablist" aria-label="What are you checking?">
+      <button class="tab is-on" role="tab" id="tabUrl" aria-selected="true" aria-controls="input" data-mode="url">A link</button>
+      <button class="tab" role="tab" id="tabMsg" aria-selected="false" aria-controls="input" data-mode="message">A message</button>
+    </div>
+
+    <section class="card">
+      <label for="input" id="inputLabel">Paste the link</label>
+      <textarea id="input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder="https://example.com/login"></textarea>
+      <div class="row">
+        <button id="checkBtn" class="primary wide">Check it</button>
+      </div>
+      <div class="row secondary">
+        <button id="pasteBtn" class="ghost">Paste</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+      <p class="examples">Try an example:</p>
+      <div class="ex-chips">
+        <button class="chip-btn" data-example="safe">Safe link</button>
+        <button class="chip-btn" data-example="scam">Scam link</button>
+        <button class="chip-btn" data-example="sms">Scam SMS</button>
+      </div>
+    </section>
+
+    <section id="result" class="result" aria-live="polite" hidden>
+      <div class="verdict" id="verdictBox" data-verdict="low">
+        <div class="gauge" id="gauge">
+          <span id="scoreNum">0</span>
+        </div>
+        <div class="verdict-text">
+          <p class="verdict-kicker">Risk score <span id="scoreOf">0/100</span></p>
+          <h2 id="verdictLabel">Looks low risk</h2>
+        </div>
+      </div>
+
+      <p class="advice" id="verdictAdvice"></p>
+
+      <ul class="findings" id="findings"></ul>
+
+      <p class="urls" id="urlList"></p>
+
+      <div class="row">
+        <button id="copyBtn" class="ghost small">Copy result</button>
+      </div>
+    </section>
+
+    <section class="card" id="historyCard" hidden>
+      <div class="card-head">
+        <h2>Recent checks</h2>
+        <button id="clearHistory" class="link">Clear</button>
+      </div>
+      <ul class="history" id="history"></ul>
+    </section>
+
+    <details class="card how">
+      <summary>How this works — and what it can't do</summary>
+      <p>CyberShield reads the link the way a scam site gives itself away: a cheap domain ending,
+      a bank's name on a domain the bank does not own, a near-miss spelling, a raw IP address,
+      an <code>@</code> hiding the real destination, an APK download, or wording built to panic you.</p>
+      <p>Every check runs inside your browser or phone. Nothing you paste is uploaded, stored on a
+      server or sent to anyone — the only copy kept is a short history on this device, which you can clear.</p>
+      <p><strong>It is a rule-based helper, not an antivirus.</strong> A low score does not prove a
+      link is safe, and a high score does not prove it is a scam. When money or your bank is
+      involved, always open the official app or type the address yourself.</p>
+      <p>If you have already lost money: call <strong>1930</strong> (national cyber fraud helpline)
+      and file a complaint at <strong>cybercrime.gov.in</strong> within the first hours — quick
+      reporting is what gets transfers frozen.</p>
+    </details>
+  </main>
+
+  <footer>
+    <p class="stamp" id="stamp">CyberShield</p>
+    <p class="fine">Rule-based checker. Not a substitute for your bank's official app.</p>
+  </footer>
+</div>
+
+<script>
+/*!
+ * CyberShield detector v1.0.0
+ * Offline heuristic phishing checker. No network calls, no API keys.
+ * Pure functions only, so the same code runs in the browser and in Node tests.
+ *
+ * IMPORTANT: this is a set of rules of thumb, not a guarantee.
+ * A low score does not prove a link is safe, and a high score does not prove
+ * it is a scam. It flags the patterns real phishing campaigns use.
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    root.CyberShieldDetector = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var VERSION = '1.0.0';
+
+  /* ---------------------------------------------------------------- data --- */
+
+  // TLDs heavily abused in scam campaigns (cheap or free registrations).
+  var HIGH_RISK_TLDS = ['xyz', 'top', 'tk', 'ml', 'ga', 'cf', 'gq', 'work', 'click',
+    'zip', 'mov', 'rest', 'cam', 'sbs', 'buzz', 'cyou', 'icu', 'monster', 'quest',
+    'lol', 'autos', 'bond', 'best', 'su', 'pw', 'support', 'help', 'website',
+    'space', 'fun', 'today', 'life', 'world', 'vip', 'win', 'bid', 'loan',
+    'download', 'racing', 'party', 'gift', 'review', 'country', 'kim', 'men',
+    'mom', 'uno', 'pics', 'wang', 'ren', 'bar', 'fit', 'host', 'press', 'rocks',
+    'science', 'social', 'software', 'solutions', 'systems', 'tools', 'tours',
+    'town', 'toys', 'trade', 'tube', 'wiki', 'works', 'zone', 'wang', 'date',
+    'stream', 'men', 'cricket', 'accountant', 'webcam', 'ninja'];
+
+  // Cheap TLDs that are common but also frequently abused: lighter weight.
+  var MEDIUM_RISK_TLDS = ['info', 'biz', 'online', 'site', 'shop', 'store', 'club',
+    'live', 'name', 'pro', 'mobi', 'asia', 'cc', 'link', 'email', 'tech', 'digital',
+    'services', 'agency', 'company', 'center', 'finance', 'money', 'bank', 'pay'];
+
+  // Trusted suffixes get a discount.
+  var TRUSTED_SUFFIXES = ['.gov.in', '.nic.in', '.ac.in', '.mil.in', '.gov.uk',
+    '.gov', '.edu', '.ac.uk'];
+
+  var SHORTENERS = ['bit.ly', 'bitly.com', 'tinyurl.com', 't.co', 'rb.gy', 'cutt.ly',
+    'is.gd', 'v.gd', 'shorturl.at', 'rebrand.ly', 'tiny.cc', 'ow.ly', 'buff.ly',
+    'bl.ink', 'shorte.st', 'adf.ly', 'clck.ru', 's.id', 'gg.gg', '1link.in',
+    'wa.link', 'dlvr.it', 'trib.al', 't.ly', 'lnkd.in', 'youtu.be'];
+
+  // brand -> domains the brand actually owns (and their subdomains).
+  var BRANDS = [
+    { name: 'paytm', domains: ['paytm.com', 'paytmbank.com', 'paytmmall.com', 'paytmpayments.com'] },
+    { name: 'phonepe', domains: ['phonepe.com'] },
+    { name: 'google', domains: ['google.com', 'google.co.in', 'gmail.com', 'googleapis.com', 'youtube.com', 'goo.gl', 'blogger.com', 'googleusercontent.com', 'gstatic.com'] },
+    { name: 'amazon', domains: ['amazon.in', 'amazon.com', 'amazon.co.uk', 'amazonaws.com', 'media-amazon.com', 'a2z.com'] },
+    { name: 'flipkart', domains: ['flipkart.com', 'flipkart.net', 'fkrt.it'] },
+    { name: 'myntra', domains: ['myntra.com', 'myntra.in'] },
+    { name: 'sbi', domains: ['onlinesbi.sbi', 'sbi.co.in', 'onlinesbi.com', 'sbiyono.in', 'sbicard.com', 'sbi-life.com', 'sbimf.com'] },
+    { name: 'hdfc', domains: ['hdfcbank.com', 'hdfc.com', 'hdfclife.com', 'hdfcfund.com', 'hdfcbank.net'] },
+    { name: 'icici', domains: ['icicibank.com', 'icicibank.co.in', 'icicidirect.com', 'iciciprulife.com'] },
+    { name: 'axis', domains: ['axisbank.com', 'axisbank.co.in', 'axismf.com'] },
+    { name: 'kotak', domains: ['kotak.com', 'kotakbank.com', 'kotakmf.com'] },
+    { name: 'pnb', domains: ['pnbindia.in', 'netpnb.com', 'pnbmetlife.com'] },
+    { name: 'bankofbaroda', domains: ['bankofbaroda.in', 'bankofbaroda.com'] },
+    { name: 'canara', domains: ['canarabank.com', 'canarabank.in'] },
+    { name: 'unionbank', domains: ['unionbankofindia.co.in', 'unionbankofindia.com'] },
+    { name: 'yesbank', domains: ['yesbank.in'] },
+    { name: 'idfc', domains: ['idfcfirstbank.com', 'idfcbank.com'] },
+    { name: 'irctc', domains: ['irctc.co.in', 'irctc.com', 'indianrail.gov.in'] },
+    { name: 'aadhaar', domains: ['uidai.gov.in', 'aadhaar.uidai.gov.in'] },
+    { name: 'uidai', domains: ['uidai.gov.in'] },
+    { name: 'incometax', domains: ['incometax.gov.in', 'incometaxindiaefiling.gov.in', 'incometaxindia.gov.in', 'tin-nsdl.com'] },
+    { name: 'epfo', domains: ['epfindia.gov.in', 'epfo.gov.in'] },
+    { name: 'lic', domains: ['licindia.in', 'licindia.com'] },
+    { name: 'netflix', domains: ['netflix.com', 'netflix.net'] },
+    { name: 'whatsapp', domains: ['whatsapp.com', 'wa.me', 'whatsapp.net'] },
+    { name: 'facebook', domains: ['facebook.com', 'fb.com', 'fb.me', 'fbcdn.net'] },
+    { name: 'instagram', domains: ['instagram.com', 'cdninstagram.com'] },
+    { name: 'microsoft', domains: ['microsoft.com', 'live.com', 'office.com', 'outlook.com', 'microsoftonline.com', 'msn.com', 'bing.com', 'azure.com', 'windows.com'] },
+    { name: 'apple', domains: ['apple.com', 'icloud.com', 'itunes.com'] },
+    { name: 'swiggy', domains: ['swiggy.com', 'swiggy.in'] },
+    { name: 'zomato', domains: ['zomato.com'] },
+    { name: 'ola', domains: ['olacabs.com', 'olacabs.co.in'] },
+    { name: 'uber', domains: ['uber.com'] },
+    { name: 'airtel', domains: ['airtel.in', 'airtel.com', 'airtelbank.in'] },
+    { name: 'jio', domains: ['jio.com', 'jiocare.in', 'jiofinance.in', 'jiomart.com'] },
+    { name: 'vodafone', domains: ['vodafone.in', 'vodafoneidea.com', 'myvi.in', 'vi.in'] },
+    { name: 'tata', domains: ['tata.com', 'tatamotors.com', 'tataaig.com', 'tatacliq.com', 'tataneu.com', 'tatapower.com'] },
+    { name: 'cred', domains: ['cred.club'] },
+    { name: 'groww', domains: ['groww.in'] },
+    { name: 'zerodha', domains: ['zerodha.com'] },
+    { name: 'naukri', domains: ['naukri.com', 'naukrigulf.com'] },
+    { name: 'linkedin', domains: ['linkedin.com', 'lnkd.in'] },
+    { name: 'twitter', domains: ['twitter.com', 'x.com', 't.co'] },
+    { name: 'telegram', domains: ['telegram.org', 't.me', 'telegram.me'] },
+    { name: 'npci', domains: ['npci.org.in'] },
+    { name: 'bhim', domains: ['bhimupi.org.in'] },
+    { name: 'indiapost', domains: ['indiapost.gov.in'] },
+    { name: 'passport', domains: ['passportindia.gov.in'] },
+    { name: 'digilocker', domains: ['digilocker.gov.in'] },
+    { name: 'cowin', domains: ['cowin.gov.in'] },
+    { name: 'dmart', domains: ['dmartindia.com'] },
+    { name: 'bigbasket', domains: ['bigbasket.com'] },
+    { name: 'dhl', domains: ['dhl.com', 'dhl.co.in'] },
+    { name: 'fedex', domains: ['fedex.com'] },
+    { name: 'bluedart', domains: ['bluedart.com'] },
+    { name: 'hsbc', domains: ['hsbc.co.in', 'hsbc.com'] },
+    { name: 'citibank', domains: ['citibank.com', 'citibank.co.in', 'onlinesbi.com'] }
+  ];
+
+  // Keywords that appear in phishing paths and queries.
+  var PATH_KEYWORDS = ['login', 'signin', 'sign-in', 'verify', 'verification', 'kyc',
+    'otp', 'update', 'secure', 'account', 'wallet', 'refund', 'prize', 'claim',
+    'unlock', 'confirm', 'billing', 'password', 'reset', 'helpdesk', 'recovery',
+    'validate', 'authenticate', 'payment', 'netbanking', 'aadhaar', 'pan-card',
+    'reward', 'gift', 'offer', 'blocked', 'suspend', 'reactivate'];
+
+  var EXECUTABLE_RE = /\.(apk|exe|msi|scr|bat|cmd|jar|vbs|zip|rar|7z)(\?|#|$)/i;
+
+  var MSG_RULES = [
+    {
+      id: 'urgency', points: 10, level: 'medium',
+      text: 'Creates urgency ("blocked", "within 24 hours", "last warning") to stop you thinking.',
+      re: /\b(urgent(ly)?|immediately|right away|within\s+\d+\s*(hours?|hrs?|minutes?|days?)|last (warning|chance)|final (notice|warning)|act now|expir(es|ing|ed)|suspend(ed|ing)?|blocked|deactivat(e|ed|ion)|disconnect(ed)?|terminat(e|ed)|limited time|turant|jaldi|abhi|aaj|band ho|khatam|bandh)\b/i
+    },
+    {
+      id: 'lure', points: 10, level: 'medium',
+      text: 'Offers a prize, refund, cashback or free gift — a classic bait.',
+      re: /\b(lottery|prize|winner|you (have )?won|cashback|reward(s)?|refund|crore|lakh|gift|iphone|free|claim|scratch card|spin|bonus|lucky draw|jackpot)\b/i
+    },
+    {
+      id: 'otp', points: 25, level: 'high',
+      text: 'Asks you to share an OTP or verification code. No bank, company or government office ever asks for an OTP.',
+      re: /(share|send|tell|give|forward|reply with|provide)[^.!?]{0,30}(otp|one[\s-]?time\s?password|verification code|pin)|(otp|verification code)[^.!?]{0,20}(share|send|tell|forward|reply)/i
+    },
+    {
+      id: 'credentials', points: 15, level: 'high',
+      text: 'Asks for a PIN, password, CVV or full card / Aadhaar number in a message.',
+      re: /(enter|share|send|confirm|provide|update)[^.!?]{0,30}(pin|password|cvv|card number|aadhaar number|pan number|debit card|credit card)/i
+    },
+    {
+      id: 'apk', points: 15, level: 'high',
+      text: 'Pushes an APK or app download. Sideloaded APKs are how most banking trojans reach phones in India.',
+      re: /\bapk\b|install (this|the) app|download (the )?app from|\.apk\b/i
+    },
+    {
+      id: 'generic-greeting', points: 6, level: 'low',
+      text: 'Uses a generic greeting ("Dear customer") instead of your name.',
+      re: /dear (customer|user|sir\s*\/\s*madam|valued customer|member|account holder|winner)|dear (sbi|hdfc|icici|axis|kotak|paytm|amazon|flipkart|netflix)\s+(customer|user)/i
+    },
+    {
+      id: 'click-here', points: 6, level: 'low',
+      text: 'Tells you to "click here" or "click the link" rather than naming the site.',
+      re: /click (here|the link|below|this link)|tap (here|the link)|link par click|niche link/i
+    },
+    {
+      id: 'call-number', points: 8, level: 'medium',
+      text: 'Pushes you to call or WhatsApp a phone number. Real banks print their official number on their own site.',
+      re: /(call|contact|whatsapp|dial)[^.!?]{0,20}(\+?91[\s-]?)?[6-9]\d{9}/i
+    },
+    {
+      id: 'gov-claim', points: 8, level: 'medium',
+      text: 'Claims to be from the government while linking somewhere other than a .gov.in site.',
+      re: /(gov(ernment)? of india|income tax department|uidai|epfo|ministry of)/i
+    },
+    {
+      id: 'kyc', points: 8, level: 'medium',
+      text: 'Mentions KYC or account verification out of the blue.',
+      re: /\b(kyc|know your customer|re-?kyc|pan update|aadhaar link(ing)?)\b/i
+    },
+    {
+      id: 'shouty', points: 5, level: 'low',
+      text: 'Shouts in CAPITALS to create panic.',
+      re: null // handled separately
+    }
+  ];
+
+  /* ------------------------------------------------------------- helpers --- */
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      for (j = 0; j <= b.length; j++) prev[j] = cur[j];
+    }
+    return prev[b.length];
+  }
+
+  // g00gle -> google, paytm1 -> paytml, 5bi -> sbi
+  function deLeet(s) {
+    return s.replace(/0/g, 'o').replace(/1/g, 'l').replace(/3/g, 'e')
+      .replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't')
+      .replace(/\$/g, 's').replace(/@/g, 'a');
+  }
+
+  function isIpHost(host) {
+    return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || /^\[?[0-9a-f:]+\]?$/i.test(host) && host.indexOf(':') !== -1;
+  }
+
+  function tldOf(host) {
+    var parts = host.split('.');
+    return parts.length > 1 ? parts[parts.length - 1] : '';
+  }
+
+  function domainOf(host) {
+    var parts = host.split('.');
+    if (parts.length <= 2) return host;
+    // crude second-level handling for .co.in / .gov.in style suffixes
+    var two = parts.slice(-2).join('.');
+    if (/^(co|com|net|org|gov|nic|ac|edu|res|firm|gen|ind|mil)\.(in|uk|au|nz|za|br|jp|sg|ae)$/.test(two)) {
+      return parts.slice(-3).join('.');
+    }
+    return two;
+  }
+
+  function ownedByBrand(host, brand) {
+    for (var i = 0; i < brand.domains.length; i++) {
+      var d = brand.domains[i];
+      if (host === d || host.slice(-(d.length + 1)) === '.' + d) return true;
+    }
+    return false;
+  }
+
+  function hasTrustedSuffix(host) {
+    for (var i = 0; i < TRUSTED_SUFFIXES.length; i++) {
+      var s = TRUSTED_SUFFIXES[i];
+      if (host.slice(-s.length) === s) return true;
+    }
+    return false;
+  }
+
+  /* -------------------------------------------------------------- finding --- */
+
+  function finding(id, level, points, text) {
+    return { id: id, level: level, points: points, text: text };
+  }
+
+  /* ---------------------------------------------------------- URL checks --- */
+
+  function extractUrls(text) {
+    var re = /(?:https?:\/\/|www\.)[^\s<>"'`\]\[{}]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?::\d{1,5})?(?:\/[^\s<>"'`\]\[{}]*)?/gi;
+    var seen = {}, out = [];
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var raw = m[0].replace(/[.,;:!?)\]]+$/, '');
+      if (raw.indexOf('@') !== -1 && raw.indexOf('/') === -1 && raw.indexOf('.') === -1) continue;
+      var key = raw.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push(raw);
+      if (out.length >= 10) break;
+    }
+    return out;
+  }
+
+  function parseUrl(raw) {
+    var candidate = raw;
+    var hadScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate);
+    if (!hadScheme) candidate = 'http://' + candidate;
+    try {
+      var u = new URL(candidate);
+      if (!u.hostname || u.hostname.indexOf('.') === -1) return null;
+      return { url: u, hadScheme: hadScheme, scheme: u.protocol.replace(':', '') };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function analyseUrl(raw) {
+    var parsed = parseUrl(raw);
+    var findings = [];
+    if (!parsed) return { raw: raw, host: '', findings: findings };
+
+    var u = parsed.url;
+    var host = u.hostname.toLowerCase().replace(/\.$/, '');
+    var labels = host.split('.');
+    var tld = tldOf(host);
+    var pathAndQuery = (u.pathname || '') + (u.search || '');
+    var trusted = hasTrustedSuffix(host);
+
+    if (parsed.scheme === 'http') {
+      findings.push(finding('http', 'medium', 15,
+        'Uses plain http, so anything you type can be read on the way. Real login pages use https.'));
+    }
+
+    if (isIpHost(host)) {
+      findings.push(finding('ip-host', 'high', 25,
+        'The address is a raw IP number instead of a domain name. Legitimate services use names like hdfcbank.com.'));
+    }
+
+    if (host.indexOf('xn--') !== -1) {
+      findings.push(finding('punycode', 'high', 20,
+        'The domain uses punycode (xn--), a trick for swapping letters for look-alikes from other scripts.'));
+    }
+
+    if (HIGH_RISK_TLDS.indexOf(tld) !== -1 && !trusted) {
+      findings.push(finding('tld-high', 'high', 20,
+        'The ending ".' + tld + '" is cheap or free to register and is heavily used by scam sites.'));
+    } else if (MEDIUM_RISK_TLDS.indexOf(tld) !== -1 && !trusted) {
+      findings.push(finding('tld-medium', 'low', 8,
+        'The ending ".' + tld + '" is often used by throwaway sites. Check the full name carefully.'));
+    }
+
+    if (labels.length >= 4) {
+      findings.push(finding('subdomains', 'medium', 10,
+        'Long chain of subdomains (' + labels.length + ' parts). Scam sites pad the front so the real domain is hidden off the right edge of your screen.'));
+    }
+
+    if (host.length > 30) {
+      findings.push(finding('long-host', 'low', 6,
+        'The domain name is unusually long (' + host.length + ' characters), a common trick to bury the real name.'));
+    }
+
+    var hyphens = (host.match(/-/g) || []).length;
+    if (hyphens >= 3) {
+      findings.push(finding('hyphens', 'medium', 8,
+        'The domain has ' + hyphens + ' hyphens. Brands rarely use more than one.'));
+    } else if (hyphens === 2) {
+      findings.push(finding('hyphens', 'low', 4,
+        'The domain has two hyphens, often used to fake a brand name.'));
+    }
+
+    if (u.username || u.password) {
+      findings.push(finding('userinfo', 'high', 20,
+        'There is a "@" in the address before the site name. Everything before it is a decoy — the real site is the part after the @.'));
+    }
+
+    if (u.port && ['80', '443', ''].indexOf(u.port) === -1) {
+      findings.push(finding('port', 'low', 6,
+        'Uses an unusual port (: ' + u.port + '). Normal websites do not need one.'));
+    }
+
+    var shortener = SHORTENERS.filter(function (s) { return host === s || host.slice(-(s.length + 1)) === '.' + s; })[0];
+    if (shortener) {
+      findings.push(finding('shortener', 'medium', 20,
+        'This is a link shortener (' + shortener + '), so the real destination is hidden until you open it.'));
+    }
+
+    // Brand impersonation: brand name used outside its own domains.
+    var labelJoined = labels.slice(0, Math.max(1, labels.length - 1)).join('-');
+    var brandHit = null;
+    for (var b = 0; b < BRANDS.length && !brandHit; b++) {
+      var brand = BRANDS[b];
+      if (ownedByBrand(host, brand)) continue;
+      var n = brand.name;
+      var hit = false;
+      for (var l = 0; l < labels.length; l++) {
+        var lab = labels[l];
+        if (lab === n) { hit = true; break; }
+        if (n.length >= 4 && lab.indexOf(n) !== -1) { hit = true; break; }
+        if (n.length === 3 && (lab.indexOf(n + '-') === 0 || lab.indexOf('-' + n) !== -1)) { hit = true; break; }
+      }
+      if (!hit && labelJoined.indexOf(n) !== -1 && n.length >= 4) hit = true;
+      if (hit) brandHit = brand;
+    }
+    if (brandHit) {
+      findings.push(finding('brand', 'high', 25,
+        'Uses the name "' + brandHit.name + '" but is not on ' + brandHit.name +
+        '\u2019s real domain (' + brandHit.domains[0] + '). This is the single most common phishing trick.'));
+    }
+
+    // Typosquatting: a label one edit away from a brand.
+    if (!brandHit) {
+      for (var t = 0; t < labels.length; t++) {
+        var clean = deLeet(labels[t].replace(/-/g, ''));
+        if (clean.length < 5) continue;
+        for (var bb = 0; bb < BRANDS.length; bb++) {
+          var nm = BRANDS[bb].name;
+          if (nm.length < 5) continue;
+          if (ownedByBrand(host, BRANDS[bb])) continue;
+          var dist = levenshtein(clean, nm);
+          // leetSwap: same letters once 0/o, 1/l, 3/e etc. are undone, but the
+          // domain is not actually spelled that way (g00gle, paytm1, 5bi...).
+          var leetSwap = clean === nm && labels[t].replace(/-/g, '') !== nm;
+          if (leetSwap || dist === 1 || (nm.length >= 9 && dist === 2)) {
+            findings.push(finding('typosquat', 'high', 20,
+              'The domain "' + labels[t] + '" is a near-miss spelling of "' + nm + '". Look-alike domains are registered by scammers on purpose.'));
+            t = labels.length;
+            break;
+          }
+        }
+      }
+    }
+
+    var kw = null;
+    var lowerPath = pathAndQuery.toLowerCase();
+    for (var k = 0; k < PATH_KEYWORDS.length; k++) {
+      if (lowerPath.indexOf(PATH_KEYWORDS[k]) !== -1) { kw = PATH_KEYWORDS[k]; break; }
+    }
+    if (kw) {
+      findings.push(finding('path-keyword', 'medium', 10,
+        'The link path contains "' + kw + '", bait for people worried about their account.'));
+    }
+
+    if (EXECUTABLE_RE.test(u.pathname || '')) {
+      findings.push(finding('executable', 'high', 25,
+        'The link downloads a file (.apk / .exe / .zip). Never install an app sent by link or message.'));
+    }
+
+    if ((host.match(/\d/g) || []).length >= 4) {
+      findings.push(finding('digits', 'low', 5,
+        'The domain is stuffed with numbers, a pattern cheap scam domains often follow.'));
+    }
+
+    if ((raw.match(/%[0-9a-f]{2}/gi) || []).length >= 4) {
+      findings.push(finding('encoding', 'low', 6,
+        'The link is heavily percent-encoded, which is used to hide where it really goes.'));
+    }
+
+    if (trusted) {
+      findings.push(finding('trusted', 'good', -25,
+        'The address ends in ' + TRUSTED_SUFFIXES.filter(function (s) {
+          return host.slice(-s.length) === s;
+        })[0] + ', a government or education domain.'));
+    }
+
+    return { raw: raw, host: host, scheme: parsed.scheme, findings: findings };
+  }
+
+  /* ------------------------------------------------------ message checks --- */
+
+  function analyseMessage(text) {
+    var findings = [];
+    var i;
+
+    for (i = 0; i < MSG_RULES.length; i++) {
+      var rule = MSG_RULES[i];
+      if (rule.id === 'shouty') continue;
+      if (rule.re && rule.re.test(text)) {
+        findings.push(finding(rule.id, rule.level, rule.points, rule.text));
+      }
+    }
+
+    var capsWords = (text.match(/\b[A-Z]{4,}\b/g) || []).length;
+    if (capsWords >= 3) {
+      findings.push(finding('shouty', 'low', 5,
+        'Shouts in CAPITALS (' + capsWords + ' all-caps words) to create panic.'));
+    }
+
+    if (/\b\d{4}\s?\d{4}\s?\d{4}\b/.test(text)) {
+      findings.push(finding('aadhaar-number', 'high', 15,
+        'Contains what looks like a full Aadhaar number. Never send that over SMS, WhatsApp or email.'));
+    }
+
+    if (/(https?:\/\/|www\.)/i.test(text) === false && findings.length > 0) {
+      findings.push(finding('no-link', 'low', 0,
+        'No link in this message — the warning is about the wording itself.'));
+    }
+
+    return findings;
+  }
+
+  /* -------------------------------------------------------------- scoring --- */
+
+  var LEVELS = [
+    { max: 19, verdict: 'low', label: 'Looks low risk',
+      advice: 'Nothing obvious stands out. Still: type the address yourself instead of tapping a link, and never share an OTP.' },
+    { max: 49, verdict: 'suspicious', label: 'Be careful',
+      advice: 'Some warning signs. Do not log in or pay anything from this link. Open the company\u2019s official app or type their address yourself.' },
+    { max: 79, verdict: 'high', label: 'Likely phishing',
+      advice: 'Do not tap it, do not enter any details. If it claims to be your bank, call the number printed on your card.' },
+    { max: 100, verdict: 'critical', label: 'Almost certainly a scam',
+      advice: 'Delete it. Do not reply, call back or pay. If you already shared details, call your bank\u2019s official helpline now and report on cybercrime.gov.in or 1930.' }
+  ];
+
+  function verdictFor(score) {
+    for (var i = 0; i < LEVELS.length; i++) {
+      if (score <= LEVELS[i].max) return LEVELS[i];
+    }
+    return LEVELS[LEVELS.length - 1];
+  }
+
+  function dedupe(findings) {
+    var seen = {}, out = [];
+    for (var i = 0; i < findings.length; i++) {
+      var f = findings[i];
+      if (seen[f.id]) continue;
+      seen[f.id] = 1;
+      out.push(f);
+    }
+    // strongest first, good news last
+    var order = { high: 0, medium: 1, low: 2, good: 3 };
+    out.sort(function (a, b) {
+      var d = order[a.level] - order[b.level];
+      return d !== 0 ? d : b.points - a.points;
+    });
+    return out;
+  }
+
+  /**
+   * Main entry point.
+   * @param {string} input  a URL or a pasted message
+   * @param {string} mode   'url' | 'message' | 'auto'
+   */
+  function check(input, mode) {
+    var text = String(input == null ? '' : input).trim();
+    if (!text) {
+      return { ok: false, error: 'Paste a link or a message first.', score: 0, findings: [] };
+    }
+    if (text.length > 4000) text = text.slice(0, 4000);
+
+    mode = mode || 'auto';
+    var urls = extractUrls(text);
+    var findings = [];
+    var analysed = [];
+
+    // In url mode, treat the whole input as one URL even if the regex missed it.
+    if (mode === 'url' && urls.length === 0) urls = [text];
+
+    for (var i = 0; i < urls.length; i++) {
+      var a = analyseUrl(urls[i]);
+      if (a.host) {
+        analysed.push(a);
+        findings = findings.concat(a.findings);
+      }
+    }
+
+    if (mode !== 'url') {
+      findings = findings.concat(analyseMessage(text));
+    }
+
+    findings = dedupe(findings);
+
+    var raw = 0;
+    for (var f = 0; f < findings.length; f++) raw += findings[f].points;
+    var score = Math.max(0, Math.min(100, raw));
+    var v = verdictFor(score);
+
+    return {
+      ok: true,
+      kind: analysed.length ? (text.length > analysed[0].raw.length + 3 ? 'message' : 'url') : 'message',
+      score: score,
+      verdict: v.verdict,
+      label: v.label,
+      advice: v.advice,
+      findings: findings,
+      urls: analysed.map(function (a) { return { raw: a.raw, host: a.host, scheme: a.scheme }; }),
+      version: VERSION
+    };
+  }
+
+  return {
+    VERSION: VERSION,
+    check: check,
+    extractUrls: extractUrls,
+    analyseUrl: analyseUrl,
+    analyseMessage: analyseMessage,
+    verdictFor: verdictFor,
+    levenshtein: levenshtein,
+    deLeet: deLeet,
+    _data: { BRANDS: BRANDS, HIGH_RISK_TLDS: HIGH_RISK_TLDS, SHORTENERS: SHORTENERS }
+  };
+});
+
+</script>
+<script>
+/* CyberShield UI logic v1.0.0 */
+(function () {
+  'use strict';
+
+  var VERSION = '1.0.0';
+  var BUILD = '2026-12-06';
+  var HISTORY_KEY = 'cybershield.history.v1';
+  var MAX_HISTORY = 8;
+
+  var D = window.CyberShieldDetector;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    input: $('input'),
+    label: $('inputLabel'),
+    check: $('checkBtn'),
+    paste: $('pasteBtn'),
+    clear: $('clearBtn'),
+    result: $('result'),
+    box: $('verdictBox'),
+    gauge: $('gauge'),
+    scoreNum: $('scoreNum'),
+    scoreOf: $('scoreOf'),
+    label2: $('verdictLabel'),
+    advice: $('verdictAdvice'),
+    findings: $('findings'),
+    urls: $('urlList'),
+    copy: $('copyBtn'),
+    historyCard: $('historyCard'),
+    history: $('history'),
+    clearHistory: $('clearHistory'),
+    stamp: $('stamp'),
+    install: $('installBtn'),
+    tabs: [ $('tabUrl'), $('tabMsg') ]
+  };
+
+  var mode = 'url';
+  var lastResult = null;
+  var lastInput = '';
+
+  var EXAMPLES = {
+    url: 'https://www.google.com',
+    scam: 'http://paytm-kyc-verify.xyz/login/account',
+    sms: 'Dear customer, your SBI account will be BLOCKED within 24 hours. Complete your KYC immediately to avoid suspension: http://sbi-kyc-verify.top/verify'
+  };
+
+  var COLORS = {
+    low: 'var(--low)',
+    suspicious: 'var(--suspicious)',
+    high: 'var(--high)',
+    critical: 'var(--critical)'
+  };
+
+  /* ------------------------------------------------------------ rendering --- */
+
+  function setMode(next) {
+    mode = next;
+    el.tabs.forEach(function (t) {
+      var on = t.dataset.mode === next;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (next === 'url') {
+      el.label.textContent = 'Paste the link';
+      el.input.placeholder = 'https://example.com/login';
+      el.input.rows = 2;
+    } else {
+      el.label.textContent = 'Paste the message';
+      el.input.placeholder = 'Paste the full SMS, WhatsApp or email text here…';
+      el.input.rows = 4;
+    }
+  }
+
+  function render(result, input) {
+    lastResult = result;
+    lastInput = input;
+
+    if (!result.ok) {
+      el.result.hidden = true;
+      el.input.focus();
+      return;
+    }
+
+    var colour = COLORS[result.verdict] || COLORS.low;
+    el.box.dataset.verdict = result.verdict;
+    el.gauge.style.setProperty('--p', result.score);
+    el.gauge.style.setProperty('--c', colour);
+    el.scoreNum.textContent = result.score;
+    el.scoreOf.textContent = result.score + '/100';
+    el.label2.textContent = result.label;
+    el.advice.textContent = result.advice;
+
+    el.findings.innerHTML = '';
+
+    if (!result.findings.length) {
+      var okLi = document.createElement('li');
+      var okChip = document.createElement('span');
+      okChip.className = 'chip good';
+      okChip.textContent = '✓';
+      var okText = document.createElement('span');
+      okText.textContent = 'No warning signs in this one — a known domain, a normal ending, no bait wording.';
+      okLi.appendChild(okChip);
+      okLi.appendChild(okText);
+      el.findings.appendChild(okLi);
+    }
+
+    result.findings.forEach(function (f) {
+      var li = document.createElement('li');
+      var chip = document.createElement('span');
+      chip.className = 'chip ' + f.level;
+      chip.textContent = f.level === 'good' ? '✓' : '!';
+      var p = document.createElement('span');
+      p.textContent = f.text;
+      li.appendChild(chip);
+      li.appendChild(p);
+      el.findings.appendChild(li);
+    });
+
+    if (result.urls.length) {
+      el.urls.textContent = result.urls.map(function (u) { return u.raw; }).join('\n');
+      el.urls.style.whiteSpace = 'pre-wrap';
+      el.urls.hidden = false;
+    } else {
+      el.urls.hidden = true;
+    }
+
+    el.result.hidden = false;
+    el.result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function summaryText(r) {
+    var lines = ['CyberShield: ' + r.label + ' (' + r.score + '/100)'];
+    r.findings.forEach(function (f) { lines.push('• ' + f.text); });
+    lines.push(r.advice);
+    lines.push('Checked offline on my device.');
+    return lines.join('\n');
+  }
+
+  /* -------------------------------------------------------------- history --- */
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(list) {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY))); }
+    catch (e) { /* private mode / quota: history is optional */ }
+  }
+
+  function addHistory(result, input) {
+    if (!result.ok) return;
+    var list = loadHistory();
+    var text = input.replace(/\s+/g, ' ').trim();
+    list.unshift({
+      text: text.length > 90 ? text.slice(0, 90) + '…' : text,
+      full: input,
+      score: result.score,
+      verdict: result.verdict,
+      at: Date.now()
+    });
+    saveHistory(list);
+    drawHistory();
+  }
+
+  function drawHistory() {
+    var list = loadHistory();
+    el.history.innerHTML = '';
+    if (!list.length) {
+      el.historyCard.hidden = true;
+      return;
+    }
+    el.historyCard.hidden = false;
+    list.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+
+      var dot = document.createElement('span');
+      dot.className = 'dot ' + item.verdict;
+
+      var txt = document.createElement('span');
+      txt.className = 'h-text';
+      txt.textContent = item.text;
+
+      var sc = document.createElement('span');
+      sc.className = 'h-score';
+      sc.textContent = item.score;
+
+      btn.appendChild(dot);
+      btn.appendChild(txt);
+      btn.appendChild(sc);
+      btn.addEventListener('click', function () {
+        el.input.value = item.full;
+        run();
+      });
+
+      li.appendChild(btn);
+      el.history.appendChild(li);
+    });
+  }
+
+  /* ----------------------------------------------------------------- run --- */
+
+  function run() {
+    var value = el.input.value;
+    if (!value.trim()) {
+      el.result.hidden = true;
+      el.input.focus();
+      return;
+    }
+    var result = D.check(value, mode);
+    render(result, value);
+    addHistory(result, value);
+  }
+
+  /* --------------------------------------------------------------- events --- */
+
+  el.check.addEventListener('click', run);
+
+  el.tabs.forEach(function (t) {
+    t.addEventListener('click', function () { setMode(t.dataset.mode); });
+  });
+
+  el.clear.addEventListener('click', function () {
+    el.input.value = '';
+    el.result.hidden = true;
+    lastResult = null;
+    el.input.focus();
+  });
+
+  el.paste.addEventListener('click', function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      el.input.focus();
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      el.input.value = text;
+      el.input.focus();
+    }).catch(function () {
+      // Clipboard permission refused: the user can still paste by hand.
+      el.input.focus();
+    });
+  });
+
+  document.querySelectorAll('[data-example]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.example;
+      var value = EXAMPLES[key] || EXAMPLES.url;
+      if (key === 'sms') setMode('message');
+      el.input.value = value;
+      run();
+    });
+  });
+
+  el.copy.addEventListener('click', function () {
+    if (!lastResult) return;
+    var text = summaryText(lastResult);
+    var done = function () {
+      el.copy.textContent = 'Copied';
+      setTimeout(function () { el.copy.textContent = 'Copy result'; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { /* nothing else to try */ }
+    document.body.removeChild(ta);
+  }
+
+  el.clearHistory.addEventListener('click', function () {
+    try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
+    drawHistory();
+  });
+
+  el.input.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+  });
+
+  /* ------------------------------------------------------------ app shell --- */
+
+  el.stamp.textContent = 'CyberShield v' + VERSION + ' · build ' + BUILD;
+
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    el.install.hidden = false;
+  });
+
+  el.install.addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null;
+      el.install.hidden = true;
+    });
+  });
+
+  window.addEventListener('appinstalled', function () {
+    el.install.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        // Offline caching is a bonus; the app works without it.
+      });
+    });
+  }
+
+  setMode('url');
+  drawHistory();
+})();
+
+</script>
+</body>
+</html>
